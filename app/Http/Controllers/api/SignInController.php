@@ -4,10 +4,19 @@ namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class SignInController extends Controller {
     
     public function register( Request $request ) {
+
+        // $request ->validate([
+        //     "name" => "required",
+        //     'email' => 'required|email|unique:users',
+        //     "password" => "required"
+        // ]);
 
         $user = new User();
         $user->name = $request[ "name" ];
@@ -22,12 +31,30 @@ class SignInController extends Controller {
     public function login( Request $request ) {
 
         $user = User::where( "email", $request[ "email" ])->first();
+        // if (!$user || !Hash::check($request["password"], $user->password)) {
+        //     return response()->json([
+        //         "message" => "Hibás email vagy jelszó"
+        //     ], 401);
+        // }
+            if (!$user || !password_verify($request->password, $user->password)) {
+                return response()->json([
+                    "message" => "Hibás email vagy jelszó"
+                ], 401);
+        }
+
         $token = $user->createToken( "authToken" )->plainTextToken;
+        
 
         return response()->json([ "user" => $user->name, "token" => $token, "message" => "Sikeres bejelentkezés" ]);
     }
 
-    public function logout() {
+    public function logout(Request $request) {
+
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            "message" => "Sikeres kijelentkezés."
+        ]);
         
     }
 }
